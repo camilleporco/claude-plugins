@@ -1,0 +1,10 @@
+{
+    "name": "wc-lead-grading",
+    "version": "1.0.0",
+    "description": "WhatConverts lead grading for CI Web Group clients: reads every call transcript and form for the period, grades each lead Quotable Yes, No or left Not Set from the evidence, writes the grades with a rollback file first, sets up the client's Qualified Lead Report and its monthly email, and the monthly grading routine. Also lists real customers nobody called back. Writes only with the user's yes. Built by Camille Porco.",
+    "author": {
+        "name": "CI Web Group"
+    },
+    "homepage": "https://github.com/ciwebgroup/claude-plugins/tree/main/plugins/wc-lead-grading",
+    "repository": "https://github.com/ciwebgroup/claude-plugins"
+}

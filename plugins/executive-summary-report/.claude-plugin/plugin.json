@@ -1,0 +1,10 @@
+{
+    "name": "executive-summary-report",
+    "version": "1.0.0",
+    "description": "Client performance and lead-quality report for CI Web Group clients: classifies every lead for the period as bookable, not bookable, pending or spam from its transcript or form, finds what stops the client booking more jobs, and pairs it with Google search and Business Profile results before and after the Hydra launch, as a private page for internal review. Built by Marina Brenko with Camille Porco.",
+    "author": {
+        "name": "CI Web Group"
+    },
+    "homepage": "https://github.com/ciwebgroup/claude-plugins/tree/main/plugins/executive-summary-report",
+    "repository": "https://github.com/ciwebgroup/claude-plugins"
+}
