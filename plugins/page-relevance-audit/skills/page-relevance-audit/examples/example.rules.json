@@ -1,0 +1,37 @@
+{
+  "_about": "Example rules for a made-up client with two regions: Metro City (the company's home market) and Lakeside (a second branch in another state). Region names, phones and cities come from clients/<slug>.json; this file adds what the client's brief bans and how the site is laid out.",
+  "flatServiceMarket": "metro-city",
+  "cityStateMarket": { "aa": "metro-city", "bb": "lakeside" },
+  "blogScopeFile": "overrides/example-client/data/blog-scope.json",
+  "markets": {
+    "lakeside": {
+      "banned": "\\b(Metro City|Stateville|Mountain Power|altitude)\\b"
+    },
+    "metro-city": {
+      "banned": "\\b(Lakeside|Bayview|Harbor Electric)\\b"
+    }
+  },
+  "naming": [
+    {
+      "pattern": "\\bLakeside Area\\b|\\bLKS\\b",
+      "label": "region naming (client ruling: always \"Lakeside\", never an abbreviation)"
+    }
+  ],
+  "offTradeBlocks": [
+    {
+      "trades": ["hvac"],
+      "pattern": "heat pump rebates may qualify",
+      "label": "heat pump rebate card (brief: no rebate applies to plumbing or electrical work)"
+    }
+  ],
+  "serviceAliases": {
+    "ac-tune-up": "\\bAC\\b|air condition",
+    "electrician": "electric",
+    "electric-panel-upgrade": "panel",
+    "emergency-plumbing": "emergency|plumb",
+    "whole-house-generator": "generator",
+    "water-filtration": "filtration|water treatment|softener",
+    "tankless-water-heater": "tankless"
+  },
+  "ignoreBlockAttrs": ["data-branch-callout"]
+}

@@ -1,0 +1,10 @@
+{
+    "name": "page-relevance-audit",
+    "version": "1.0.0",
+    "description": "Page relevance audit for Hydra client sites: reads every built page as a homeowner sees it and flags anything that does not fit the page's service, trade, market or city (another region's name, phone or links, a heading or offer from another trade, copy aimed at businesses, placeholder text), plus a sitemap accuracy check. Reports first; fixes only with the user's yes. Built by Camille Porco.",
+    "author": {
+        "name": "CI Web Group"
+    },
+    "homepage": "https://github.com/ciwebgroup/claude-plugins/tree/main/plugins/page-relevance-audit",
+    "repository": "https://github.com/ciwebgroup/claude-plugins"
+}
