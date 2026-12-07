@@ -1,0 +1,8 @@
+{
+    "name": "staging",
+    "stateDir": ".ciwg-staging",
+    "serverName": "ciwg-knowledge-staging",
+    "apiBase": "https://api.stg.ciwebgroup.com",
+    "oidcIssuer": "https://sso.ciwgserver.com/application/o/ciwg-knowledge/",
+    "oidcClientId": "lVCIMgCq4SQiQAdqHUfg7UONaOISMbpHygQXcIe1"
+}

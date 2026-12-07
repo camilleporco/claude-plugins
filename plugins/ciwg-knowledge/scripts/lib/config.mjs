@@ -24,17 +24,24 @@
  * "BOM in config", and "nothing relevant" indistinguishable.
  */
 
+import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { clearApiRejected, markApiRejected, resolveAuth } from "./auth.mjs"
 import { ciwgDir, debug, escapeXml, fetchWithTimeout, pluginVersion, readJson, remainingMs } from "./paths.mjs"
+import { ENV, notConfiguredMessage } from "./environment.mjs"
 import { backOff, isBackedOff } from "./state.mjs"
 
 export { debug, escapeXml, pluginVersion }
 
-export const API_BASE = (
-    process.env.CIWG_KNOWLEDGE_URL || "https://api.ciwebgroup.com"
-).replace(/\/$/, "")
-
+/**
+ * The bearer token goes wherever this points. lib/environment.mjs decides:
+ * production = https (or loopback http) or the production API; staging =
+ * its own https URL, or "" (and `ENV.ready` false) — never production.
+ */
+// Unconfigured staging gets a reserved, never-resolvable host: URLs still build,
+// but nothing can ever be sent (resolveAuth refuses first, and DNS would fail).
+export const API_BASE = ENV.ready ? ENV.apiBase : "https://not-configured.invalid"
+if (ENV.apiBaseRequested !== ENV.apiBase) debug("API URL override ignored:", ENV.isStaging ? ENV.problems.join("; ") : "must be https (or http on loopback)")
 /**
  * Wall-clock budget for one hook process. hooks.json gives each hook 6 s;
  * ~1 s is kept back for Node start-up and the stdout flush. Every API call
@@ -54,6 +61,23 @@ const DEFAULT_API_TIMEOUT_MS = 4_000
 const CREDENTIAL_MEMO_MS = 1_000
 
 const MAX_INT32 = 2147483647
+
+/**
+ * The folder's client mapping and whether it can be trusted:
+ *   {state: "none"}                 no .ciwg-client.json (nothing to scope to)
+ *   {state: "ok", mapping}          a usable mapping
+ *   {state: "invalid"}              the file exists but names no usable
+ *                                   client (bad id, wrong type, empty) —
+ *                                   callers FAIL CLOSED rather than quietly
+ *                                   searching across every client.
+ */
+export function getClientMappingStatus(cwd) {
+    if (!cwd) return { state: "none" }
+    const path = join(cwd, ".ciwg-client.json")
+    if (!existsSync(path)) return { state: "none" }
+    const mapping = getClientMapping(cwd)
+    return mapping ? { state: "ok", mapping } : { state: "invalid" }
+}
 
 /** {organizationId?, clientName?} from <cwd>/.ciwg-client.json, or null. */
 export function getClientMapping(cwd) {
@@ -278,7 +302,7 @@ export async function postInject(request, opts = {}) {
             // data instead of guesswork about which version is installed.
             body: JSON.stringify({
                 ...request,
-                client: { name: "ciwg-knowledge", version: pluginVersion() },
+                client: { name: ENV.serverName, version: pluginVersion() },
             }),
         },
         opts
@@ -287,6 +311,7 @@ export async function postInject(request, opts = {}) {
 
 /** Human-actionable line for an API failure status. */
 export function describeFailure(status) {
+    if (status === "not-configured") return notConfiguredMessage()
     if (status === "no-token") {
         return "Not signed in to company knowledge. Run /ciwg-login (or `node scripts/login.mjs`) to sign in with CIWG SSO — see the ciwg-knowledge plugin README."
     }

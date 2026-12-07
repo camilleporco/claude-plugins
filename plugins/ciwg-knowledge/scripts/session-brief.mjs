@@ -50,7 +50,7 @@ import {
 import {
     debug,
     emit,
-    getClientMapping,
+    getClientMappingStatus,
     hookDeadline,
     postInject,
     readStdin,
@@ -58,6 +58,9 @@ import {
 } from "./lib/config.mjs"
 import { detectBranch, detectRepoName } from "./lib/engram.mjs"
 import { clientFacts } from "./lib/clientPaths.mjs"
+import { localBriefsContext } from "./lib/localBriefs.mjs"
+import { ENV, labelContext, notConfiguredMessage } from "./lib/environment.mjs"
+import { capContext } from "./lib/safety.mjs"
 import { remainingMs } from "./lib/paths.mjs"
 import { readState, updateState } from "./lib/state.mjs"
 import { spawn } from "node:child_process"
@@ -73,7 +76,7 @@ const AUTO_LOGIN_RESERVE_MS = 800
 async function hint(additionalContext, systemMessage) {
     await emit({
         ...(systemMessage ? { systemMessage } : {}),
-        hookSpecificOutput: { hookEventName: "SessionStart", additionalContext },
+        hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: labelContext(additionalContext) },
     })
     process.exit(0)
 }
@@ -131,7 +134,7 @@ async function handleNoCredential(status, sessionId, source, deadline) {
  * sessions starting together do not both check.
  */
 function maybeSpawnSelfUpdate() {
-    if ((process.env.CIWG_AUTO_UPDATE ?? "").toLowerCase() === "off") return
+    if (!ENV.selfUpdate || (process.env.CIWG_AUTO_UPDATE ?? "").toLowerCase() === "off") return
     const last = readState().auto_update_checked_at
     if (Number.isFinite(last) && Date.now() - last < 24 * 60 * 60_000) return
     updateState({ auto_update_checked_at: Date.now() })
@@ -159,13 +162,23 @@ try {
     // Resolves the credential once (a silent — possibly proactive — refresh
     // if needed); the API calls below share the memoised result.
     const auth = await resolveCredential({ deadline, refreshWithinMs: PROACTIVE_REFRESH_MS })
+    if (!auth.ok && auth.status === "not-configured") {
+        // Staging without its settings: say so once per session start, call nothing.
+        await hint(notConfiguredMessage(), notConfiguredMessage())
+    }
     if (!auth.ok) {
         await handleNoCredential(auth.status, payload.session_id, payload.source, deadline)
     }
 
     // Repo + branch only (two instant git calls) — never `git status` on
     // the read path, it can take seconds on a large checkout.
-    const mapping = getClientMapping(payload.cwd)
+    // A present-but-invalid client mapping fails CLOSED (see inject-context).
+    const mappingStatus = getClientMappingStatus(payload.cwd)
+    if (mappingStatus.state === "invalid") {
+        debug(".ciwg-client.json is present but invalid — no session brief")
+        process.exit(0)
+    }
+    const mapping = mappingStatus.mapping ?? null
     const repo = detectRepoName(payload.cwd, { deadline })
     const branch = repo ? detectBranch(payload.cwd, { deadline }) : null
     const result = await postInject(
@@ -191,13 +204,17 @@ try {
         if (text) await hint(text)
     }
 
-    const context = result.ok && typeof result.data?.context === "string" ? result.data.context : ""
+    const serverContext = result.ok && typeof result.data?.context === "string" ? capContext(result.data.context) : ""
+    // Local brief files for the current client (names + sizes only), appended after the capped server context.
+    const localBriefs = localBriefsContext(payload.session_id, payload.cwd)
+    const context = [serverContext, localBriefs].filter(Boolean).join("\n\n")
     if (!context) {
         debug(result.ok ? "server injected nothing" : `inject call failed: ${result.status}`)
         process.exit(0)
     }
     await emit({
-        hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context },
+        ...(ENV.isStaging ? { systemMessage: `${ENV.serverName}: using the STAGING knowledge base (not production).` } : {}),
+        hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: labelContext(context) },
     })
     process.exit(0)
 } catch (error) {
